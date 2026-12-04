@@ -1,0 +1,27 @@
+# Usage: copy .env.example to .env, set GEMINI_API_KEY, OTP_PEPPER and POSTGRES_PASSWORD, then:
+#   docker compose up --build
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: veritas_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: veritas
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U veritas_user -d veritas"]
+      interval: 5s
+      retries: 10
+  app:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://veritas_user:${POSTGRES_PASSWORD}@db:5432/veritas
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8501:8501"
+volumes:
+  pgdata:
